@@ -1,0 +1,10 @@
+test_id,username_template,expected_message
+TC001,user-{unique},Successfully registered
+TC002,user_{unique},Invalid username
+TC003,User-{unique},Invalid username
+TC004,user--{unique},Invalid username
+TC005,-{unique},Invalid username
+TC006,{unique}-,Invalid username
+TC007,ab,Username must be at least 3 characters long.
+TC008,user-{unique}xx,Successfully registered
+TC009,user-{unique}xxx,Invalid username

@@ -1,0 +1,7 @@
+employee_id,name,age,email,expected_status
+E101,Rahul,28,rahul@example.com,Success
+E102,Amit,35,amit@example.com,Success
+E103,Priya,17,priya@example.com,Rejected
+E104,,25,employee@example.com,Rejected
+E105,Neha,30,neha@example.com,Success
+E106,Rohit,40,invalid-email,Rejected

@@ -1,13 +1,53 @@
 name: Python Playwright Tests
 
-'on':
+on:
   push:
   pull_request:
+
+  schedule:
+    - cron: "30 20 * * *"
+
   workflow_dispatch:
+    inputs:
+      environment:
+        description: Select test environment
+        type: choice
+        default: qa
+        options:
+          - qa
+          - dev
+          - stage
+
+      browser:
+        description: Select browser
+        type: choice
+        default: chromium
+        options:
+          - chromium
+          - firefox
+          - webkit
+
+      workers:
+        description: Select parallel workers
+        type: choice
+        default: "2"
+        options:
+          - "2"
+          - "4"
+          - "0"
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 30
+
+    env:
+      TEST_ENV: ${{ inputs.environment || 'qa' }}
+      TEST_BROWSER: ${{ inputs.browser || 'chromium' }}
+      TEST_WORKERS: ${{ inputs.workers || '2' }}
 
     steps:
       - name: Checkout repository
@@ -17,14 +57,29 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Install Playwright browsers
-        run: python -m playwright install chromium
+      - name: Install Allure CLI
+        run: npm install -g allure-commandline@2.46.2
+
+      - name: Install Playwright browser
+        run: python -m playwright install $env:TEST_BROWSER
 
       - name: Create report directories
         run: |
@@ -32,14 +87,31 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts
 
       - name: Run pytest
-        run: python -m pytest -v --env=qa --browser chromium -n 2
+        run: |
+          python -m pytest -v `
+            --env=$env:TEST_ENV `
+            --browser=$env:TEST_BROWSER `
+            -n $env:TEST_WORKERS `
+            --alluredir=reports/allure-results `
+            --clean-alluredir `
+            --junitxml=reports/junit.xml
+
+      - name: Generate Allure report
+        if: always()
+        run: |
+          if (Test-Path reports/allure-results/*-result.json) {
+            allure generate reports/allure-results -o reports/allure-report --clean
+          } else {
+            Write-Host "No Allure test results available."
+          }
 
       - name: Upload test reports and artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-results-${{ github.run_id }}
           path: |
             reports/
             artifacts/
           if-no-files-found: warn
+          retention-days: 15

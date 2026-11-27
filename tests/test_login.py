@@ -13,7 +13,6 @@ from pages.login_page import LoginPage
 # Verify that a Logout button is displayed.
 
 
-
 async def test_Successfull_login(page: Page, logger):
     logger.info("Opening the Login Page")
     await page.goto("https://practice.expandtesting.com/login")
@@ -41,9 +40,7 @@ async def test_Successfull_login(page: Page, logger):
     await login_button.click()
 
     logger.info("Verifying redirection to the Secure page")
-    await expect(page).to_have_url(
-        "https://practice.expandtesting.com/secure"
-    )
+    await expect(page).to_have_url("https://practice.expandtesting.com/secure")
 
     logger.info("Verifying the successful login message")
     await expect(page.locator("#flash")).to_contain_text(
@@ -51,12 +48,9 @@ async def test_Successfull_login(page: Page, logger):
     )
 
     logger.info("Verifying the Logout button is visible")
-    await expect(
-        page.get_by_text("Logout", exact=True)
-    ).to_be_visible()
+    await expect(page.get_by_text("Logout", exact=True)).to_be_visible()
 
     logger.info("Successful login test completed")
-
 
 
 # Test Case 2: Invalid Username
@@ -68,7 +62,6 @@ async def test_Successfull_login(page: Page, logger):
 # Click the Login button.
 # Verify that an error message "Invalid username." is displayed.
 # Ensure the user remains on the login page.
-
 
 
 async def test_Invalid_Username(page: Page, logger):
@@ -96,15 +89,9 @@ async def test_Invalid_Username(page: Page, logger):
     await login_page.login_button.click()
 
     logger.info("Verifying the invalid login error message")
-    await expect(page.locator("#flash")).to_contain_text(
-        "Your password is invalid!"
-    )
+    await expect(page.locator("#flash")).to_contain_text("Your password is invalid!")
 
     logger.info("Verifying the user remains on the Login Page")
-    await expect(page).to_have_url(
-        "https://practice.expandtesting.com/login"
-    )
+    await expect(page).to_have_url("https://practice.expandtesting.com/login")
 
     logger.info("Invalid username test completed")
-
-    

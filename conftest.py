@@ -1,31 +1,15 @@
-# from playwright.async_api import async_playwright, Page, expect
-# import pytest
-# import logging
-
-
-# @pytest.fixture
-# async def page():
-#     async with async_playwright() as p:
-#         browser = await p.chromium.launch(headless=True)
-#         page = await browser.new_page()
-
-#         yield page
-
-#         await browser.close()
-
-# @pytest.fixture
-# async def logger(request):
-#     return logging.getLogger(request.node.name)
-    
-
-
+import base64
 import logging
+import re
 from pathlib import Path
-import yaml
+from uuid import uuid4
+
+import allure
 import pytest
+import pytest_asyncio
+import yaml
 from playwright.async_api import async_playwright
 from pytest_html import extras
-
 
 ARTIFACTS_DIR = Path("artifacts")
 ARTIFACTS_DIR.mkdir(exist_ok=True)
@@ -36,97 +20,6 @@ def logger(request):
     return logging.getLogger(request.node.name)
 
 
-@pytest.hookimpl(hookwrapper=True)
-@pytest.hookimpl(hookwrapper=True)
-def pytest_runtest_makereport(item, call):
-    outcome = yield
-    report = outcome.get_result()
-
-    # Store test result for the fixture
-    setattr(item, f"rep_{report.when}", report)
-
-    # Attach artifacts after test teardown
-    if report.when == "teardown":
-        call_report = getattr(item, "rep_call", None)
-
-        if call_report and call_report.failed:
-            report.extras = getattr(report, "extras", [])
-
-            screenshot_path = getattr(item, "screenshot_path", None)
-            video_path = getattr(item, "video_path", None)
-            trace_path = getattr(item, "trace_path", None)
-
-            # Screenshot attachment
-            if screenshot_path and Path(screenshot_path).exists():
-                report.extras.append(
-                    extras.image(
-                        str(Path(screenshot_path).resolve()),
-                        name="Screenshot"
-                    )
-                )
-
-            # Video link
-            if video_path and Path(video_path).exists():
-                report.extras.append(
-                    extras.url(
-                        Path(video_path).resolve().as_uri(),
-                        name="Video"
-                    )
-                )
-
-            # Trace link
-            if trace_path and Path(trace_path).exists():
-                report.extras.append(
-                    extras.url(
-                        Path(trace_path).resolve().as_uri(),
-                        name="Trace"
-                    )
-                )
-
-
-@pytest.fixture
-async def page(request, browser_name, config):
-    async with async_playwright() as p:
-        selected_browser = getattr(p, browser_name)
-        browser = await selected_browser.launch(headless=True)
-        context = await browser.new_context(
-            base_url=config["base_url"],
-            record_video_dir=str(ARTIFACTS_DIR / "videos")
-        )
-        page = await context.new_page()
-        video = page.video
-
-        await context.tracing.start(
-            screenshots=True,
-            snapshots=True,
-            sources=True,
-        )
-
-        try:
-            yield page
-        finally:
-            call_report = getattr(request.node, "rep_call", None)
-            test_failed = call_report is not None and call_report.failed
-
-            if test_failed:
-                screenshot_path = (
-                    ARTIFACTS_DIR / f"{request.node.name}.png"
-                )
-                await page.screenshot(path=str(screenshot_path), full_page=True)
-                request.node.screenshot_path = str(screenshot_path)
-
-                trace_path = ARTIFACTS_DIR / f"{request.node.name}.zip"
-                await context.tracing.stop(path=str(trace_path))
-                request.node.trace_path = str(trace_path)
-            else:
-                await context.tracing.stop()
-
-            await context.close()
-            await browser.close()
-
-            if test_failed and video:
-                video_path = await video.path()
-                request.node.video_path = str(video_path)
 def pytest_addoption(parser):
     parser.addoption(
         "--env",
@@ -140,13 +33,170 @@ def pytest_addoption(parser):
 @pytest.fixture(scope="session")
 def config(request):
     env = request.config.getoption("--env")
-
-    config_path = (
-        Path(__file__).parent
-        / "resources"
-        / "configs"
-        / f"{env}.yaml"
-    )
+    config_path = Path(__file__).parent / "resources" / "configs" / f"{env}.yaml"
 
     with config_path.open(encoding="utf-8") as file:
         return yaml.safe_load(file)
+
+
+def has_failed(item):
+    return any(
+        getattr(item, f"rep_{phase}", None) is not None
+        and getattr(item, f"rep_{phase}").failed
+        for phase in ("setup", "call", "teardown")
+    )
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+
+    # Make the outcome available to fixture teardown.
+    setattr(item, f"rep_{report.when}", report)
+
+    if report.when != "teardown" or not has_failed(item):
+        return
+
+    # Evidence is available after context teardown (including video).
+    report.extras = getattr(report, "extras", [])
+
+    screenshot_path = getattr(item, "screenshot_path", None)
+    video_path = getattr(item, "video_path", None)
+    trace_path = getattr(item, "trace_path", None)
+
+    # Embed screenshot bytes in the self-contained HTML report.
+    if screenshot_path and Path(screenshot_path).is_file():
+        try:
+            screenshot_bytes = Path(screenshot_path).read_bytes()
+            encoded = base64.b64encode(screenshot_bytes).decode("ascii")
+            report.extras.append(extras.png(encoded, name="Screenshot"))
+            allure.attach(
+                screenshot_bytes,
+                name="Failure screenshot",
+                attachment_type=allure.attachment_type.PNG,
+            )
+        except Exception:
+            logging.exception("Unable to attach failure screenshot")
+
+    # HTML retains local file links; Allure stores copies of the artifacts.
+    for path, name, mime_type, extension in (
+        (video_path, "Video", "video/webm", "webm"),
+        (trace_path, "Trace", "application/zip", "zip"),
+    ):
+        if path and Path(path).is_file():
+            try:
+                report.extras.append(
+                    extras.url(Path(path).resolve().as_uri(), name=name)
+                )
+                allure.attach.file(
+                    str(path),
+                    name=name,
+                    attachment_type=mime_type,
+                    extension=extension,
+                )
+            except Exception:
+                logging.exception("Unable to attach %s", name)
+
+    # Pytest's teardown report contains captured logs from the test phases.
+    if report.caplog:
+        try:
+            allure.attach(
+                report.caplog,
+                name="Execution logs",
+                attachment_type=allure.attachment_type.TEXT,
+            )
+        except Exception:
+            logging.exception("Unable to attach execution logs")
+
+
+@pytest_asyncio.fixture(scope="session", loop_scope="session")
+async def async_browser(browser_name):
+    """Reuse a browser per worker and browser parameter."""
+    async with async_playwright() as p:
+        selected_browser = getattr(p, browser_name)
+        browser = await selected_browser.launch(headless=True)
+
+        try:
+            yield browser
+        finally:
+            await browser.close()
+
+
+@pytest_asyncio.fixture(scope="function", loop_scope="session")
+async def page(request, async_browser, config, logger):
+    """Create an independent context and retain evidence on failure."""
+    # Unique, Windows-safe names also avoid collisions in parallel runs.
+    safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", request.node.name)[:80]
+    evidence_dir = ARTIFACTS_DIR / f"{safe_name}-{uuid4().hex}"
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+
+    context = await async_browser.new_context(
+        base_url=config["base_url"],
+        record_video_dir=str(evidence_dir),
+    )
+
+    current_page = None
+    video = None
+    tracing_started = False
+    setup_failed = False
+
+    try:
+        try:
+            current_page = await context.new_page()
+            video = current_page.video
+
+            await context.tracing.start(
+                screenshots=True,
+                snapshots=True,
+                sources=True,
+            )
+            tracing_started = True
+        except BaseException:
+            setup_failed = True
+            raise
+
+        yield current_page
+
+    finally:
+        test_failed = setup_failed or has_failed(request.node)
+
+        try:
+            if test_failed and current_page is not None:
+                screenshot_path = evidence_dir / "screenshot.png"
+                try:
+                    await current_page.screenshot(
+                        path=str(screenshot_path), full_page=True, timeout=5000
+                    )
+                    request.node.screenshot_path = str(screenshot_path)
+                except Exception:
+                    logger.exception("Unable to capture failure screenshot")
+
+            if tracing_started:
+                try:
+                    if test_failed:
+                        trace_path = evidence_dir / "trace.zip"
+                        await context.tracing.stop(path=str(trace_path))
+                        request.node.trace_path = str(trace_path)
+                    else:
+                        await context.tracing.stop()
+                except Exception:
+                    logger.exception("Unable to stop or save Playwright trace")
+        finally:
+            # A video is finalized when the context is closed.
+            await context.close()
+
+        if video is not None:
+            try:
+                if test_failed:
+                    request.node.video_path = str(await video.path())
+                else:
+                    await video.delete()
+            except Exception:
+                logger.exception("Unable to retain or remove video")
+
+        if not test_failed:
+            try:
+                evidence_dir.rmdir()  # Remove only if empty.
+            except OSError:
+                pass
