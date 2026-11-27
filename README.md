@@ -1,5 +1,13 @@
 ﻿# Playwright Python Automation Framework
 
+[![GitHub Actions](https://github.com/Anshulkamboj/playwright-python-automation-framework/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/Anshulkamboj/playwright-python-automation-framework/actions/workflows/playwright.yml)
+![Python](https://img.shields.io/badge/Python-3.11-blue)
+![Playwright](https://img.shields.io/badge/Playwright-Automation-green)
+![PyTest](https://img.shields.io/badge/PyTest-Framework-blue)
+![Jenkins](https://img.shields.io/badge/Jenkins-CI%2FCD-red)
+![Allure](https://img.shields.io/badge/Allure-Reporting-orange)
+![Tests](https://img.shields.io/badge/Automated%20Tests-30-green)
+
 A hands-on, modular test automation framework built with **Python, Playwright (async API), and PyTest**. It demonstrates reusable page objects, browser isolation, data-driven testing, form validation, CSV/Excel processing, bulk file upload and download, parallel execution, cross-browser testing, rich failure evidence, and CI/CD configuration.
 
 **Application under test:** [Expand Testing Practice](https://practice.expandtesting.com/) — a public practice application.
@@ -23,38 +31,38 @@ This is an independent portfolio project using synthetic test data. It is intend
 
 ## Framework capabilities
 
-| Area | Implementation |
-| --- | --- |
-| UI automation | Playwright async API, locators, actionability checks and web-first assertions |
-| Design pattern | Page Object Model (POM), reusable `BasePage`, inheritance and separation of concerns |
-| Test orchestration | PyTest fixtures, hooks, markers and parameterization |
-| Browser lifecycle | Session-scoped browser, function-scoped browser context and page |
-| Configuration | Environment-specific YAML files and command-line environment selection |
-| Test data | External CSV and Excel datasets; Pandas and openpyxl readers |
-| Business rules | Required fields, age range, email format and duplicate employee ID validation |
-| Form validation | Positive, negative and boundary scenarios; mandatory fields and password mismatch |
-| File workflows | Upload, locate uploaded file, download, byte-level integrity verification and local data validation |
-| Scalability | pytest-xdist worker processes, isolated browser contexts and unique test data |
-| Browser coverage | Chromium, Firefox and WebKit; login smoke tests verified on all three |
-| Reporting | pytest-html, Allure, JUnit XML generation and execution logs |
-| Failure analysis | Screenshots, recorded videos, Playwright traces and assertion details |
-| CI/CD | Jenkins declarative pipeline and GitHub Actions workflow, including scheduled runs and artifact publishing |
+| Area               | Implementation                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| UI automation      | Playwright async API, locators, actionability checks and web-first assertions                              |
+| Design pattern     | Page Object Model (POM), reusable `BasePage`, inheritance and separation of concerns                       |
+| Test orchestration | PyTest fixtures, hooks, markers and parameterization                                                       |
+| Browser lifecycle  | Session-scoped browser, function-scoped browser context and page                                           |
+| Configuration      | Environment-specific YAML files and command-line environment selection                                     |
+| Test data          | External CSV and Excel datasets; Pandas and openpyxl readers                                               |
+| Business rules     | Required fields, age range, email format and duplicate employee ID validation                              |
+| Form validation    | Positive, negative and boundary scenarios; mandatory fields and password mismatch                          |
+| File workflows     | Upload, locate uploaded file, download, byte-level integrity verification and local data validation        |
+| Scalability        | pytest-xdist worker processes, isolated browser contexts and unique test data                              |
+| Browser coverage   | Chromium, Firefox and WebKit; login smoke tests verified on all three                                      |
+| Reporting          | pytest-html, Allure, JUnit XML generation and execution logs                                               |
+| Failure analysis   | Screenshots, recorded videos, Playwright traces and assertion details                                      |
+| CI/CD              | Jenkins declarative pipeline and GitHub Actions workflow, including scheduled runs and artifact publishing |
 
 ## Technology stack
 
-| Technology | Purpose |
-| --- | --- |
-| Python 3.11 | Automation programming language |
-| Playwright / pytest-playwright | Browser automation and browser selection |
-| PyTest / pytest-asyncio | Test runner and asynchronous test support |
-| pytest-xdist | Parallel test execution |
-| Pandas | CSV/Excel data processing |
-| openpyxl | Excel workbook reading |
-| PyYAML | YAML configuration |
-| pytest-html / allure-pytest | HTML reports and Allure result generation |
-| Allure Report 2 CLI | Interactive report generation and viewing |
-| Git / GitHub | Source control |
-| Jenkins / GitHub Actions | Continuous integration and scheduled testing |
+| Technology                     | Purpose                                      |
+| ------------------------------ | -------------------------------------------- |
+| Python 3.11                    | Automation programming language              |
+| Playwright / pytest-playwright | Browser automation and browser selection     |
+| PyTest / pytest-asyncio        | Test runner and asynchronous test support    |
+| pytest-xdist                   | Parallel test execution                      |
+| Pandas                         | CSV/Excel data processing                    |
+| openpyxl                       | Excel workbook reading                       |
+| PyYAML                         | YAML configuration                           |
+| pytest-html / allure-pytest    | HTML reports and Allure result generation    |
+| Allure Report 2 CLI            | Interactive report generation and viewing    |
+| Git / GitHub                   | Source control                               |
+| Jenkins / GitHub Actions       | Continuous integration and scheduled testing |
 
 Python dependencies are pinned in `requirements.txt`. Allure CLI is a separate tool; the Python plugin alone does not open interactive reports.
 
@@ -237,12 +245,12 @@ The two login scenarios are executed once per browser engine (six executions). D
 
 The sample employee datasets contain synthetic records and expected outcomes. The CSV reader uses Python's `csv.DictReader`; the Excel readers demonstrate Pandas and openpyxl. Pandas reads identifiers and other fields as strings to preserve their representation, with missing values handled explicitly. The validator normalizes missing values before evaluating business rules.
 
-| Field or rule | Example validation |
-| --- | --- |
-| Employee ID | Required; duplicates rejected during dataset validation |
-| Name | Required |
-| Age | Integer between 18 and 60, inclusive |
-| Email | Required, basic email-format validation |
+| Field or rule   | Example validation                                           |
+| --------------- | ------------------------------------------------------------ |
+| Employee ID     | Required; duplicates rejected during dataset validation      |
+| Name            | Required                                                     |
+| Age             | Integer between 18 and 60, inclusive                         |
+| Email           | Required, basic email-format validation                      |
 | Expected status | Compare local validation outcome with the expected test data |
 
 `@pytest.mark.parametrize` creates an independent test case for every data row, rather than validating all rows inside one test. Both the CSV and Excel datasets contain six records, yielding twelve data-only test cases. Registration cases use external data and unique generated usernames.
@@ -288,14 +296,14 @@ python -m playwright show-trace "artifacts/<failure-trace>.zip"
 
 Replace `<failure-trace>` with the actual trace filename. Trace Viewer helps inspect action timelines, DOM snapshots and network activity.
 
-| Output | Location / format |
-| --- | --- |
-| PyTest HTML summary | `reports/report.html` |
-| Execution log | `reports/pytest.log` |
-| JUnit XML | `reports/junit.xml` (when requested) |
-| Allure raw results | `reports/allure-results/` (when requested) |
-| Generated Allure report | `reports/allure-report/` (after generation) |
-| Browser failure evidence | `artifacts/` and Allure attachments |
+| Output                   | Location / format                           |
+| ------------------------ | ------------------------------------------- |
+| PyTest HTML summary      | `reports/report.html`                       |
+| Execution log            | `reports/pytest.log`                        |
+| JUnit XML                | `reports/junit.xml` (when requested)        |
+| Allure raw results       | `reports/allure-results/` (when requested)  |
+| Generated Allure report  | `reports/allure-report/` (after generation) |
+| Browser failure evidence | `artifacts/` and Allure attachments         |
 
 Failure evidence includes screenshots, recorded videos, trace archives, logs and assertion details when the corresponding capture succeeds. The raw Allure results folder is cleaned by `--clean-alluredir`; historical trends are not configured. HTML links to local video and trace files may require access to the original artifact paths. Allure attachments are the preferred portable failure evidence.
 
@@ -342,29 +350,29 @@ To configure a pipeline job, select **Pipeline script from SCM**, choose Git, en
 
 Local execution results captured on **28 November 2026 (IST)**:
 
-| Metric | Result |
-| --- | --- |
-| Full Chromium regression with two workers | 30 test executions |
-| Passed | 29 |
-| Failed | 1 |
-| Pass rate | 96.66% (as displayed by Allure) |
-| Regression duration | Approximately 1 minute 37 seconds |
-| Cross-browser login tests with two workers | 6/6 passed across Chromium, Firefox and WebKit |
-| Cross-browser login execution duration | 75.33 seconds |
-| Excel upload/download rerun | Passed; byte-level integrity and local record validation verified |
-| Allure failure evidence | Screenshot, video, trace, logs and assertion details verified |
+| Metric                                     | Result                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| Full Chromium regression with two workers  | 30 test executions                                                |
+| Passed                                     | 29                                                                |
+| Failed                                     | 1                                                                 |
+| Pass rate                                  | 96.66% (as displayed by Allure)                                   |
+| Regression duration                        | Approximately 1 minute 37 seconds                                 |
+| Cross-browser login tests with two workers | 6/6 passed across Chromium, Firefox and WebKit                    |
+| Cross-browser login execution duration     | 75.33 seconds                                                     |
+| Excel upload/download rerun                | Passed; byte-level integrity and local record validation verified |
+| Allure failure evidence                    | Screenshot, video, trace, logs and assertion details verified     |
 
 ### Test coverage breakdown
 
-| Module | Chromium test cases |
-| --- | ---: |
-| Login | 2 |
-| Registration | 1 |
-| Form validation | 13 |
-| CSV employee validation | 6 |
-| Excel employee validation | 6 |
-| Bulk CSV and Excel workflows | 2 |
-| **Total** | **30** |
+| Module                       | Chromium test cases |
+| ---------------------------- | ------------------: |
+| Login                        |                   2 |
+| Registration                 |                   1 |
+| Form validation              |                  13 |
+| CSV employee validation      |                   6 |
+| Excel employee validation    |                   6 |
+| Bulk CSV and Excel workflows |                   2 |
+| **Total**                    |              **30** |
 
 These figures are historical local results, not a guarantee of future runs or proof of production reliability. Cross-browser verification covers login tests, not every regression scenario.
 
