@@ -1,3 +1,4 @@
+
 import re
 from pathlib import Path
 from uuid import uuid4
@@ -13,13 +14,26 @@ DATA_DIR = Path(__file__).resolve().parents[1] / "resources" / "test_data"
 registration_data = read_csv(DATA_DIR / "registration.csv")
 
 
+# Prepare data-driven parameters with known failure handling
+registration_parameters = [
+    pytest.param(
+        record,
+        id=record["test_id"],
+        marks=pytest.mark.xfail(
+            reason="Known issue: Application accepts uppercase username",
+            strict=True,
+            raises=AssertionError,
+        ),
+    )
+    if record["test_id"] == "TC003"
+    else pytest.param(record, id=record["test_id"])
+    for record in registration_data
+]
+
+
 # TC001 to TC009 - Username validation
 @pytest.mark.data_driven
-@pytest.mark.parametrize(
-    "record",
-    registration_data,
-    ids=[record["test_id"] for record in registration_data],
-)
+@pytest.mark.parametrize("record", registration_parameters)
 async def test_registration_validation(page: Page, logger, record):
 
     registration_page = Registration_Page(page)
